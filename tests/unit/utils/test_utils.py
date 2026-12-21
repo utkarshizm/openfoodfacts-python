@@ -8,6 +8,7 @@ from PIL import Image
 
 from openfoodfacts.utils import (
     AssetLoadingException,
+    fetch_etag,
     get_image_from_url,
     should_download_file,
 )
@@ -131,3 +132,12 @@ def test_should_download_file():
             )
             is False
         )
+
+
+def test_fetch_etag_follows_redirects(requests_mock):
+    url = "https://example.com/products"
+    target = "https://example.com/products.jsonl.gz"
+    requests_mock.head(url, status_code=302, headers={"Location": target})
+    requests_mock.head(target, headers={"ETag": '"v2"'})
+
+    assert fetch_etag(url) == "v2"
